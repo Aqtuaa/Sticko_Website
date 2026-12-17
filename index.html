@@ -229,8 +229,8 @@
               <!-- Panel B: AI Sticker Prompt Generator -->
               <div id="panel-source-ai" class="hidden space-y-3">
                 <div class="flex items-center justify-between bg-punk-black text-punk-white px-2.5 py-1.5 text-xs font-mono">
-                  <span>KUOTA AI GRATIS:</span>
-                  <strong id="ai-quota-badge" class="text-punk-yellow">2 / 2 TERSISA</strong>
+                  <span>KUOTA AI HARIAN:</span>
+                  <strong id="ai-quota-badge" class="text-punk-yellow">1 / 1 TERSISA HARI INI</strong>
                 </div>
                 <div>
                   <label for="ai-sticker-prompt" class="block font-bold uppercase text-punk-black text-xs mb-1">
@@ -433,9 +433,8 @@
 
               <!-- Top Right Multi-Sticker Counter -->
               <div class="absolute top-3 right-3 font-mono text-xs z-20 flex items-center gap-2">
-                <span id="premium-status-pill" class="hidden bg-punk-yellow text-punk-black border border-punk-black px-2 py-1 font-bold uppercase">PRO</span>
                 <span class="bg-punk-black text-punk-white border border-punk-white/30 px-2.5 py-1">
-                  STIKER DI MOCKUP: <strong id="mockup-sticker-count" class="text-punk-yellow">1</strong><span id="mockup-sticker-limit-text" class="text-punk-white/75"> / 3</span>
+                  STIKER DI MOCKUP: <strong id="mockup-sticker-count" class="text-punk-yellow">1</strong><span id="mockup-sticker-limit-text" class="text-punk-white/75"> / 2</span>
                 </span>
               </div>
 
@@ -804,46 +803,37 @@
     </div>
   </div>
 
-  <!-- Limit Reached: Upgrade Premium or Continue Purchase Modal -->
+  <!-- Limit Reached: Continue to Purchase Modal -->
   <div id="limit-upgrade-modal" class="fixed inset-0 bg-black/80 z-[98] hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="limit-modal-title">
     <div class="bg-punk-white border-4 border-punk-black shadow-[8px_8px_0px_#0000FF] w-full max-w-md p-5 font-mono text-xs space-y-4">
       <div class="flex items-center justify-between border-b-2 border-punk-black pb-2">
         <div class="flex items-center gap-2">
-          <span class="bg-punk-red text-punk-white px-2 py-0.5 font-bold uppercase">BATAS GRATIS TERCAPAI</span>
-          <h3 id="limit-modal-title" class="font-display text-sm uppercase text-punk-black">UPGRADE ATAU CHECKOUT</h3>
+          <span class="bg-punk-red text-punk-white px-2 py-0.5 font-bold uppercase">BATAS STUDIO TERCAPAI</span>
+          <h3 id="limit-modal-title" class="font-display text-sm uppercase text-punk-black">LANJUTKAN PEMBELIAN</h3>
         </div>
-        <button type="button" onclick="closeLimitModal()" class="border-2 border-punk-black px-2 py-0.5 font-bold hover:bg-punk-black hover:text-punk-white" aria-label="Tutup modal batas gratis">&times;</button>
+        <button type="button" onclick="closeLimitModal()" class="border-2 border-punk-black px-2 py-0.5 font-bold hover:bg-punk-black hover:text-punk-white" aria-label="Tutup modal batas studio">&times;</button>
       </div>
 
       <p id="limit-modal-reason" class="text-punk-black font-bold leading-relaxed bg-punk-gray border-2 border-punk-black p-3">
-        Kuota gratis Anda telah habis.
+        Kuota studio Anda telah mencapai batas.
       </p>
 
-      <div class="border-2 border-punk-black bg-punk-black text-punk-white p-3.5 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-display text-sm text-punk-yellow uppercase">STIKO STUDIO PREMIUM</span>
-          <span class="bg-punk-yellow text-punk-black px-2 py-0.5 font-bold uppercase">RP 29.000 / BLN</span>
-        </div>
-        <ul class="space-y-1 text-punk-white/90">
-          <li><i class="fa-solid fa-check text-punk-yellow mr-1.5" aria-hidden="true"></i>Unlimited AI Sticker Generator dari Prompt</li>
-          <li><i class="fa-solid fa-check text-punk-yellow mr-1.5" aria-hidden="true"></i>Unlimited Tempel Stiker Sekaligus di Mockup</li>
-          <li><i class="fa-solid fa-check text-punk-yellow mr-1.5" aria-hidden="true"></i>Prioritas Antrean Cetak &amp; Potong Laser</li>
-        </ul>
+      <div class="border-2 border-punk-black bg-punk-black text-punk-white p-3.5 space-y-1.5">
+        <p class="font-bold text-punk-yellow uppercase">SIAP CETAK STIKER KAMU?</p>
+        <p class="text-punk-white/85 leading-relaxed">
+          Lanjutkan ke checkout untuk memesan stiker yang sudah kamu siapkan di studio, atau hapus stiker lama di mockup jika ingin menggantinya dengan desain lain.
+        </p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-        <button type="button" onclick="continueToPurchaseFromLimit()" class="punk-btn-secondary py-2.5 px-3 font-bold uppercase flex items-center justify-center gap-1.5">
+        <button type="button" onclick="closeLimitModal()" class="punk-btn-secondary py-2.5 px-3 font-bold uppercase flex items-center justify-center gap-1.5">
+          <span>Kembali ke Studio</span>
+        </button>
+        <button type="button" onclick="continueToPurchaseFromLimit()" class="punk-btn py-2.5 px-3 font-bold uppercase flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>
           <span>Lanjutkan Pembelian</span>
         </button>
-        <button type="button" onclick="activatePremiumUpgrade()" class="punk-btn py-2.5 px-3 font-bold uppercase flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-crown text-punk-yellow" aria-hidden="true"></i>
-          <span>Upgrade Premium</span>
-        </button>
       </div>
-      <p class="text-center text-punk-black/60">
-        *Dalam mode prototype, tombol Upgrade Premium langsung membuka akses Pro di browser ini.
-      </p>
     </div>
   </div>
 
@@ -890,8 +880,8 @@
         </div>
 
         <div class="pt-2 border-t border-punk-black/20 flex items-center justify-between gap-2">
-          <span class="font-bold uppercase text-punk-black">Kontrol Demo Limit:</span>
-          <button type="button" onclick="resetFreeLimitsForDemo()" class="punk-btn-secondary px-2.5 py-1 text-xs font-bold uppercase">Reset Kuota &amp; Pro</button>
+          <span class="font-bold uppercase text-punk-black">Kontrol Demo Kuota:</span>
+          <button type="button" onclick="resetDailyQuotaForDemo()" class="punk-btn-secondary px-2.5 py-1 text-xs font-bold uppercase">Reset Kuota Harian AI</button>
         </div>
       </div>
 
