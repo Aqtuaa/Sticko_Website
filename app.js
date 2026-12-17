@@ -284,6 +284,13 @@ function addNewStickerPrompt() {
 }
 
 function addNewSticker(img, name, material = 'holographic') {
+  if (!isPremiumUser() && state.studio.stickers.length >= MAX_FREE_STICKERS) {
+    openLimitModal(
+      `Batas gratis maksimal ${MAX_FREE_STICKERS} stiker sekaligus di mockup telah tercapai. Upgrade ke STIKO Premium untuk pasang stiker tanpa batas, atau lanjutkan pembelian!`
+    );
+    return;
+  }
+
   const newId = 'stk-' + Date.now();
   const count = state.studio.stickers.length;
   
@@ -657,6 +664,7 @@ function renderCanvasStickers() {
   const layer = document.getElementById('canvas-stickers-layer');
   const countEl = document.getElementById('mockup-sticker-count');
   if (countEl) countEl.textContent = state.studio.stickers.length;
+  updateQuotaAndPremiumUI();
 
   if (!layer) return;
 
@@ -825,6 +833,13 @@ function resetStudioCanvas() {
 }
 
 function duplicateSelectedSticker() {
+  if (!isPremiumUser() && state.studio.stickers.length >= MAX_FREE_STICKERS) {
+    openLimitModal(
+      `Batas gratis maksimal ${MAX_FREE_STICKERS} stiker sekaligus di mockup telah tercapai. Upgrade ke STIKO Premium untuk duplikat tanpa batas, atau lanjutkan pembelian!`
+    );
+    return;
+  }
+
   const selected = getSelectedSticker();
   if (!selected) {
     showInlineNotice('Pilih stiker di mockup terlebih dahulu untuk diduplikat.', 'error');
@@ -1746,6 +1761,13 @@ async function generateAiStickerFromPrompt() {
     return;
   }
 
+  if (!isPremiumUser() && getAiUsageCount() >= MAX_FREE_AI_GENERATES) {
+    openLimitModal(
+      `Kuota gratis AI Sticker Generator (${MAX_FREE_AI_GENERATES}x) sudah habis. Upgrade ke STIKO Premium untuk generate tanpa batas, atau lanjutkan pembelian stiker Anda!`
+    );
+    return;
+  }
+
   const fullPrompt =
     `Die-cut vinyl sticker illustration of: ${userPrompt}. ` +
     `Art style: ${activeAiStyle}. ` +
@@ -1768,7 +1790,9 @@ async function generateAiStickerFromPrompt() {
       : await removeWhiteBackgroundCanvas(result.dataUrl);
     const shortTitle = userPrompt.length > 22 ? userPrompt.substring(0, 22) + '...' : userPrompt;
 
+    incrementAiUsageCount();
     addNewSticker(finalDataUrl, `AI: ${shortTitle}`);
+    updateQuotaAndPremiumUI();
     showInlineNotice('Stiker AI berhasil dibuat dan ditempel ke mockup!', 'success');
 
     if (statusEl) {
@@ -2071,3 +2095,83 @@ function loadImageForCanvas(src) {
     img.src = src;
   });
 }
+
+// ==========================================
+// FREE LIMITS & PREMIUM UPGRADE GATE
+// ==========================================
+const MAX_FREE_STICKERS = 3;
+const MAX_FREE_AI_GENERATES = 2;
+const AI_USAGE_STORAGE_KEY = 'stiko_ai_usage_count';
+const PREMIUM_STORAGE_KEY = 'stiko_is_premium';
+
+function isPremiumUser() {
+  return localStorage.getItem(PREMIUM_STORAGE_KEY) === 'true';
+}
+
+function getAiUsageCount() {
+  return parseInt(localStorage.getItem(AI_USAGE_STORAGE_KEY) || '0', 10) || 0;
+}
+
+function incrementAiUsageCount() {
+  if (isPremiumUser()) return;
+  localStorage.setItem(AI_USAGE_STORAGE_KEY, String(getAiUsageCount() + 1));
+}
+
+function updateQuotaAndPremiumUI() {
+  const pro = isPremiumUser();
+  const usedAi = getAiUsageCount();
+  const remainingAi = Math.max(0, MAX_FREE_AI_GENERATES - usedAi);
+
+  const aiBadge = document.getElementById('ai-quota-badge');
+  if (aiBadge) {
+    aiBadge.textContent = pro ? 'UNLIMITED (PRO)' : `${remainingAi} / ${MAX_FREE_AI_GENERATES} TERSISA`;
+  }
+
+  const limitText = document.getElementById('mockup-sticker-limit-text');
+  if (limitText) {
+    limitText.textContent = pro ? ' / UNLIMITED' : ` / ${MAX_FREE_STICKERS}`;
+  }
+
+  const proPill = document.getElementById('premium-status-pill');
+  if (proPill) {
+    proPill.classList.toggle('hidden', !pro);
+  }
+}
+
+function openLimitModal(reasonText) {
+  const modal = document.getElementById('limit-upgrade-modal');
+  const reasonEl = document.getElementById('limit-modal-reason');
+  if (reasonEl && reasonText) reasonEl.textContent = reasonText;
+  modal?.classList.remove('hidden');
+}
+
+function closeLimitModal() {
+  document.getElementById('limit-upgrade-modal')?.classList.add('hidden');
+}
+
+function activatePremiumUpgrade() {
+  localStorage.setItem(PREMIUM_STORAGE_KEY, 'true');
+  closeLimitModal();
+  updateQuotaAndPremiumUI();
+  showInlineNotice('STIKO Studio Premium aktif! AI Generator & pemasangan stiker kini Unlimited.', 'success');
+}
+
+function continueToPurchaseFromLimit() {
+  closeLimitModal();
+  if (state.cart.length === 0 && state.studio.stickers.length > 0) {
+    addCustomToCart();
+  }
+  openCartDrawer();
+}
+
+function resetFreeLimitsForDemo() {
+  localStorage.removeItem(AI_USAGE_STORAGE_KEY);
+  localStorage.removeItem(PREMIUM_STORAGE_KEY);
+  updateQuotaAndPremiumUI();
+  closePresenterAiModal();
+  showInlineNotice('Kuota gratis (2x AI, 3 stiker) di-reset ke mode Free untuk demo.', 'info');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateQuotaAndPremiumUI();
+});
