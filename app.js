@@ -824,6 +824,27 @@ function resetStudioCanvas() {
   showInlineNotice('Posisi dan rotasi stiker di-reset ke 0° di tengah mockup', 'info');
 }
 
+function duplicateSelectedSticker() {
+  const selected = getSelectedSticker();
+  if (!selected) {
+    showInlineNotice('Pilih stiker di mockup terlebih dahulu untuk diduplikat.', 'error');
+    return;
+  }
+
+  const newId = 'stk-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+  const cloned = {
+    ...selected,
+    id: newId,
+    x: selected.x + 24,
+    y: selected.y + 24
+  };
+
+  state.studio.stickers.push(cloned);
+  state.studio.selectedStickerId = newId;
+  renderCanvasStickers();
+  showInlineNotice(`Stiker "${selected.name}" berhasil diduplikat!`, 'success');
+}
+
 // ==========================================
 // POINTER & KEYBOARD TRANSFORM ENGINE
 // ==========================================
@@ -1313,6 +1334,7 @@ function submitFinalOrder() {
     return;
   }
 
+  const STIKO_ADMIN_WA = '6281234567890'; // Ganti dengan nomor WhatsApp admin STIKO asli
   const { subtotal, grandTotal } = calculateCartTotals();
   const orderId = `STK-${Math.floor(100000 + Math.random() * 900000)}`;
 
@@ -1334,11 +1356,125 @@ function submitFinalOrder() {
     `Total Bayar: *${formatRupiah(grandTotal)}*%0A%0A` +
     `Saya melampirkan bukti transfer QRIS berikut. Terima kasih!`;
 
-  showInlineNotice(`Pesanan #${orderId} dibuat! Mengalihkan ke WhatsApp admin...`, 'success');
+  // Save to Guest Order History (localStorage, no login required)
+  saveOrderToHistory({
+    orderId,
+    createdAt: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
+    customerName: nameVal,
+    phone: phoneVal,
+    address: addressVal,
+    courierName: state.shipping.courierName,
+    items: state.cart.map(i => ({
+      name: i.name,
+      material: i.material,
+      dimension: i.dimension,
+      quantity: i.quantity,
+      unitPrice: i.unitPrice
+    })),
+    subtotal,
+    shippingCost: state.shipping.cost,
+    grandTotal,
+    status: 'Menunggu Konfirmasi WA',
+    waUrl: `https://wa.me/${STIKO_ADMIN_WA}?text=${waMessage}`
+  });
+
+  showInlineNotice(`Pesanan #${orderId} tersimpan di Riwayat & dialihkan ke WhatsApp admin...`, 'success');
 
   setTimeout(() => {
-    window.open(`https://wa.me/6281234567890?text=${waMessage}`, '_blank', 'noopener,noreferrer');
+    window.open(`https://wa.me/${STIKO_ADMIN_WA}?text=${waMessage}`, '_blank', 'noopener,noreferrer');
   }, 1200);
+}
+
+// ==========================================
+// GUEST ORDER HISTORY & TRACKING (NO LOGIN)
+// ==========================================
+const ORDER_HISTORY_KEY = 'stiko_order_history';
+
+function getSavedOrders() {
+  try {
+    return JSON.parse(localStorage.getItem(ORDER_HISTORY_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveOrderToHistory(orderObj) {
+  const orders = getSavedOrders();
+  orders.unshift(orderObj);
+  localStorage.setItem(ORDER_HISTORY_KEY, JSON.stringify(orders.slice(0, 20)));
+}
+
+function openOrderHistoryModal() {
+  const modal = document.getElementById('order-history-modal');
+  const searchEl = document.getElementById('order-history-search');
+  if (!modal) return;
+  if (searchEl) searchEl.value = '';
+  renderOrderHistoryList('');
+  modal.classList.remove('hidden');
+  searchEl?.focus();
+}
+
+function closeOrderHistoryModal() {
+  document.getElementById('order-history-modal')?.classList.add('hidden');
+}
+
+function clearOrderHistory() {
+  localStorage.removeItem(ORDER_HISTORY_KEY);
+  renderOrderHistoryList('');
+  showInlineNotice('Riwayat pesanan lokal telah dibersihkan.', 'info');
+}
+
+function renderOrderHistoryList(query = '') {
+  const container = document.getElementById('order-history-list');
+  if (!container) return;
+
+  const q = query.trim().toLowerCase();
+  const orders = getSavedOrders().filter(o =>
+    !q ||
+    o.orderId.toLowerCase().includes(q) ||
+    o.customerName.toLowerCase().includes(q)
+  );
+
+  if (orders.length === 0) {
+    container.innerHTML = `
+      <div class="border-2 border-dashed border-punk-black bg-punk-gray p-6 text-center space-y-2">
+        <i class="fa-solid fa-receipt text-2xl text-punk-black/40" aria-hidden="true"></i>
+        <p class="font-bold uppercase text-punk-black">${q ? 'PESANAN TIDAK DITEMUKAN' : 'BELUM ADA RIWAYAT PESANAN'}</p>
+        <p class="text-punk-black/70">Pesanan yang Anda konfirmasi via WhatsApp akan otomatis tersimpan di sini.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = orders.map(o => `
+    <div class="border-2 border-punk-black bg-punk-white p-3.5 space-y-2 shadow-[3px_3px_0px_#000000]">
+      <div class="flex items-center justify-between border-b border-punk-black/20 pb-2">
+        <div>
+          <span class="font-display text-sm text-punk-blue">${o.orderId}</span>
+          <span class="block text-punk-black/60">${o.createdAt}</span>
+        </div>
+        <span class="bg-punk-yellow text-punk-black border border-punk-black px-2 py-0.5 font-bold uppercase">
+          ${o.status}
+        </span>
+      </div>
+
+      <div class="text-punk-black/80 space-y-1">
+        <p><strong>Penerima:</strong> ${o.customerName} (${o.phone})</p>
+        <p><strong>Kurir:</strong> ${o.courierName}</p>
+        <ul class="list-disc pl-4 pt-1 space-y-0.5">
+          ${o.items.map(it => `<li>${it.name} &mdash; ${it.quantity} pcs (${it.dimension})</li>`).join('')}
+        </ul>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-punk-black/20">
+        <span class="font-display text-sm text-punk-black">Total: ${formatRupiah(o.grandTotal)}</span>
+        <a href="${o.waUrl}" target="_blank" rel="noopener noreferrer" class="punk-btn px-3 py-1.5 text-xs font-bold uppercase">
+          <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+          <span>Buka WA</span>
+        </a>
+      </div>
+    </div>
+  `).join('');
 }
 
 // ==========================================
@@ -1358,7 +1494,7 @@ function renderProductsCatalog(products) {
   }
 
   grid.innerHTML = products.map(p => `
-    <article class="border-2 border-punk-black bg-punk-white p-4 font-mono text-xs flex flex-col justify-between space-y-3 hover:border-punk-blue transition-colors">
+    <article class="punk-card punk-card-hover p-4 font-mono text-xs flex flex-col justify-between space-y-3 hover:border-punk-blue">
       <div>
         <div class="relative bg-punk-gray border-2 border-punk-black p-4 flex items-center justify-center h-44 mb-3">
           <span class="absolute top-2 left-2 bg-punk-black text-punk-white font-bold text-xs px-2 py-0.5 uppercase">
@@ -1421,4 +1557,517 @@ function formatRupiah(num) {
     currency: 'IDR',
     maximumFractionDigits: 0
   }).format(num);
+}
+
+// ==========================================
+// HIDDEN PRESENTER AI CONFIG (Ctrl+Shift+K / 5x Logo Click)
+// ==========================================
+const PRESENTER_STORAGE_KEY = 'stiko_gemini_api_key';
+const PRESENTER_MODEL_KEY = 'stiko_gemini_model';
+let logoClickCount = 0;
+let logoClickTimer = null;
+
+function handleSecretLogoClick(event) {
+  logoClickCount++;
+  clearTimeout(logoClickTimer);
+  logoClickTimer = setTimeout(() => {
+    logoClickCount = 0;
+  }, 1800);
+
+  if (logoClickCount >= 5) {
+    event.preventDefault();
+    logoClickCount = 0;
+    openPresenterAiModal();
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openPresenterAiModal();
+  }
+});
+
+function openPresenterAiModal() {
+  const modal = document.getElementById('presenter-ai-modal');
+  if (!modal) return;
+  const keyInput = document.getElementById('presenter-api-key-input');
+  const modelSelect = document.getElementById('presenter-model-select');
+  const customInput = document.getElementById('presenter-custom-model-input');
+
+  const savedKey = localStorage.getItem(PRESENTER_STORAGE_KEY) || '';
+  const savedModel = localStorage.getItem(PRESENTER_MODEL_KEY) || 'gemini-2.5-flash-image';
+
+  if (keyInput) keyInput.value = savedKey;
+  if (modelSelect) {
+    const hasOption = Array.from(modelSelect.options).some(opt => opt.value === savedModel);
+    if (hasOption) {
+      modelSelect.value = savedModel;
+      if (customInput) customInput.value = '';
+    } else if (customInput) {
+      customInput.value = savedModel;
+    }
+  }
+
+  modal.classList.remove('hidden');
+  keyInput?.focus();
+}
+
+function closePresenterAiModal() {
+  document.getElementById('presenter-ai-modal')?.classList.add('hidden');
+}
+
+function savePresenterApiKey() {
+  const keyVal = document.getElementById('presenter-api-key-input')?.value.trim();
+  const customModel = document.getElementById('presenter-custom-model-input')?.value.trim();
+  const selectedModel = document.getElementById('presenter-model-select')?.value || 'gemini-2.5-flash-image';
+  const finalModel = customModel || selectedModel;
+
+  if (!keyVal) {
+    showInlineNotice('Masukkan Gemini API Key terlebih dahulu.', 'error');
+    return;
+  }
+
+  localStorage.setItem(PRESENTER_STORAGE_KEY, keyVal);
+  localStorage.setItem(PRESENTER_MODEL_KEY, finalModel);
+  closePresenterAiModal();
+  showInlineNotice(`Konfigurasi AI presenter disimpan (${finalModel}).`, 'success');
+}
+
+function clearPresenterApiKey() {
+  localStorage.removeItem(PRESENTER_STORAGE_KEY);
+  localStorage.removeItem(PRESENTER_MODEL_KEY);
+  const keyInput = document.getElementById('presenter-api-key-input');
+  if (keyInput) keyInput.value = '';
+  closePresenterAiModal();
+  showInlineNotice('API Key presenter dihapus dari browser.', 'info');
+}
+
+async function fetchAvailableGeminiModels() {
+  const keyVal = document.getElementById('presenter-api-key-input')?.value.trim();
+  const selectEl = document.getElementById('presenter-model-select');
+  const statusEl = document.getElementById('presenter-model-status');
+  const btn = document.getElementById('btn-fetch-models');
+
+  if (!keyVal) {
+    showInlineNotice('Masukkan API Key dulu sebelum mengecek model.', 'error');
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  if (statusEl) {
+    statusEl.textContent = 'Mengambil daftar model aktif dari akun Google AI...';
+    statusEl.classList.remove('hidden');
+  }
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(keyVal)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+    const models = (data.models || []).filter(m => {
+      const methods = m.supportedGenerationMethods || [];
+      return methods.includes('generateContent') || methods.includes('predict');
+    });
+
+    // Prioritize image/imagen models first, then flash models
+    models.sort((a, b) => {
+      const aScore = (a.name.includes('image') || a.name.includes('imagen')) ? 0 : (a.name.includes('flash') ? 1 : 2);
+      const bScore = (b.name.includes('image') || b.name.includes('imagen')) ? 0 : (b.name.includes('flash') ? 1 : 2);
+      return aScore - bScore;
+    });
+
+    if (selectEl && models.length > 0) {
+      selectEl.innerHTML = models.map(m => {
+        const shortId = m.name.replace('models/', '');
+        const methods = (m.supportedGenerationMethods || []).includes('predict') ? 'Imagen' : (shortId.includes('image') ? 'Image' : 'Flash/SVG');
+        return `<option value="${shortId}">${shortId} (${methods})</option>`;
+      }).join('');
+      const customInput = document.getElementById('presenter-custom-model-input');
+      if (customInput) customInput.value = '';
+    }
+
+    if (statusEl) {
+      statusEl.textContent = `Ditemukan ${models.length} model aktif pada API Key ini! Pilih salah satu di atas.`;
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = `Gagal cek model: ${err.message}`;
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// ==========================================
+// AI STICKER PROMPT GENERATOR (FRONTEND STATIC)
+// ==========================================
+let activeAiStyle = 'streetwear bold vector sticker';
+
+function switchStudioSourceTab(tabName) {
+  const uploadPanel = document.getElementById('panel-source-upload');
+  const aiPanel = document.getElementById('panel-source-ai');
+  const uploadTab = document.getElementById('tab-source-upload');
+  const aiTab = document.getElementById('tab-source-ai');
+
+  const isAi = tabName === 'ai';
+  uploadPanel?.classList.toggle('hidden', isAi);
+  aiPanel?.classList.toggle('hidden', !isAi);
+
+  uploadTab?.classList.toggle('active', !isAi);
+  uploadTab?.setAttribute('aria-selected', (!isAi).toString());
+  aiTab?.classList.toggle('active', isAi);
+  aiTab?.setAttribute('aria-selected', isAi.toString());
+}
+
+function selectAiStyle(stylePrompt, element) {
+  activeAiStyle = stylePrompt;
+  document.querySelectorAll('.ai-style-chip').forEach(btn => btn.classList.remove('active'));
+  if (element) element.classList.add('active');
+}
+
+async function generateAiStickerFromPrompt() {
+  const promptInput = document.getElementById('ai-sticker-prompt');
+  const btn = document.getElementById('btn-generate-ai-sticker');
+  const statusEl = document.getElementById('ai-generator-status');
+  const userPrompt = promptInput?.value.trim();
+
+  if (!userPrompt) {
+    showInlineNotice('Tulis deskripsi stiker yang ingin dibuat terlebih dahulu.', 'error');
+    promptInput?.focus();
+    return;
+  }
+
+  const apiKey = localStorage.getItem(PRESENTER_STORAGE_KEY);
+  const modelName = localStorage.getItem(PRESENTER_MODEL_KEY) || 'gemini-2.5-flash-image';
+
+  if (!apiKey) {
+    showInlineNotice('Layanan AI Generator belum diaktifkan oleh studio. Gunakan unggah gambar atau pilih preset.', 'error');
+    return;
+  }
+
+  const fullPrompt =
+    `Die-cut vinyl sticker illustration of: ${userPrompt}. ` +
+    `Art style: ${activeAiStyle}. ` +
+    `Centered composition, bold clean silhouette, isolated on a pure flat solid #FFFFFF white background, ` +
+    `no background scenery, no drop shadow on the background, no text watermark.`;
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>MEMBUAT STIKER AI...</span>`;
+  }
+  if (statusEl) {
+    statusEl.textContent = 'Menghubungkan ke Gemini Image Engine & memproses transparansi die-cut...';
+    statusEl.classList.remove('hidden');
+  }
+
+  try {
+    const result = await requestGeminiStickerImage(apiKey, modelName, fullPrompt, userPrompt);
+    const finalDataUrl = result.alreadyTransparent
+      ? result.dataUrl
+      : await removeWhiteBackgroundCanvas(result.dataUrl);
+    const shortTitle = userPrompt.length > 22 ? userPrompt.substring(0, 22) + '...' : userPrompt;
+
+    addNewSticker(finalDataUrl, `AI: ${shortTitle}`);
+    showInlineNotice('Stiker AI berhasil dibuat dan ditempel ke mockup!', 'success');
+
+    if (statusEl) {
+      statusEl.textContent = result.alreadyTransparent
+        ? 'Selesai! Stiker vektor AI transparan berhasil dibuat dan ditempel.'
+        : 'Selesai! Background putih otomatis dihapus agar kontur die-cut mengikuti bentuk stiker.';
+    }
+  } catch (err) {
+    console.error('[STIKO AI Generator Error]', err);
+    showInlineNotice(`Gagal membuat stiker AI: ${err.message}`, 'error');
+    if (statusEl) {
+      statusEl.textContent = `Gagal: ${err.message}`;
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-sparkles" aria-hidden="true"></i><span>GENERATE STIKER AI &amp; TEMPEL</span>`;
+    }
+  }
+}
+
+async function requestGeminiStickerImage(apiKey, modelName, prompt, rawUserPrompt = '') {
+  const lower = modelName.toLowerCase();
+  const isImagen = lower.startsWith('imagen');
+  const isNativeImageModel = lower.includes('image');
+
+  if (isImagen) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:predict?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        instances: [{ prompt }],
+        parameters: { sampleCount: 1 }
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    }
+    const b64 = data?.predictions?.[0]?.bytesBase64Encoded;
+    const mime = data?.predictions?.[0]?.mimeType || 'image/png';
+    if (!b64) throw new Error('Model Imagen tidak mengembalikan data gambar.');
+    return { dataUrl: `data:${mime};base64,${b64}`, alreadyTransparent: false };
+  }
+
+  // If user chose a native Gemini Image model (e.g. gemini-2.5-flash-image)
+  if (isNativeImageModel) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseModalities: ['IMAGE', 'TEXT']
+        }
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    }
+
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
+    if (!imgPart) {
+      throw new Error('Model tidak mengembalikan gambar. Coba klik "Cek Model Tersedia" di panel presenter.');
+    }
+    const mime = imgPart.inlineData.mimeType || 'image/png';
+    return { dataUrl: `data:${mime};base64,${imgPart.inlineData.data}`, alreadyTransparent: false };
+  }
+
+  // Standard Gemini Flash/Pro text model -> Generate crisp transparent Vector SVG Sticker & rasterize to PNG
+  const svgPrompt =
+    `You are an expert streetwear vector sticker illustrator. Create a bold, detailed, colorful die-cut sticker SVG for: "${rawUserPrompt || prompt}". ` +
+    `Style: ${activeAiStyle}. ` +
+    `Requirements: Output ONLY valid raw <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">...</svg> code with NO markdown fences, NO explanation. ` +
+    `Keep background 100% transparent (do NOT draw a full-canvas background rectangle). Use bold black outlines (stroke-width 6-10), vibrant gradients or flat punk colors (#0000FF, #FF003C, #FFCC00, #000000, #FFFFFF), and crisp layered shapes centered inside 512x512.`;
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: svgPrompt }] }]
+    })
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `HTTP ${res.status}`);
+  }
+
+  const text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n');
+  const match = text.match(/<svg[\s\S]*<\/svg>/i);
+  if (!match) {
+    throw new Error('Model tidak menghasilkan SVG stiker yang valid.');
+  }
+
+  const svgPngUrl = await rasterizeSvgToPng(match[0]);
+  return { dataUrl: svgPngUrl, alreadyTransparent: true };
+}
+
+function rasterizeSvgToPng(svgCode) {
+  return new Promise((resolve, reject) => {
+    const blob = new Blob([svgCode], { type: 'image/svg+xml;charset=utf-8' });
+    const blobUrl = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, 512, 512);
+      URL.revokeObjectURL(blobUrl);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(blobUrl);
+      reject(new Error('Gagal merender stiker SVG ke canvas.'));
+    };
+    img.src = blobUrl;
+  });
+}
+
+/**
+ * Edge-connected flood-fill background removal for white/near-white backgrounds.
+ * Preserves interior white details inside the sticker artwork.
+ */
+function removeWhiteBackgroundCanvas(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imageData.data;
+      const w = canvas.width;
+      const h = canvas.height;
+      const visited = new Uint8Array(w * h);
+
+      const isNearWhite = (idx) => {
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        return r >= 232 && g >= 232 && b >= 232 && (maxC - minC) <= 24;
+      };
+
+      const queue = [];
+      const pushIfWhite = (x, y) => {
+        const pos = y * w + x;
+        if (visited[pos]) return;
+        const idx = pos * 4;
+        if (isNearWhite(idx)) {
+          visited[pos] = 1;
+          queue.push(pos);
+        }
+      };
+
+      for (let x = 0; x < w; x++) {
+        pushIfWhite(x, 0);
+        pushIfWhite(x, h - 1);
+      }
+      for (let y = 0; y < h; y++) {
+        pushIfWhite(0, y);
+        pushIfWhite(w - 1, y);
+      }
+
+      let head = 0;
+      while (head < queue.length) {
+        const pos = queue[head++];
+        const idx = pos * 4;
+        data[idx + 3] = 0;
+
+        const x = pos % w;
+        const y = (pos - x) / w;
+
+        if (x > 0) pushIfWhite(x - 1, y);
+        if (x < w - 1) pushIfWhite(x + 1, y);
+        if (y > 0) pushIfWhite(x, y - 1);
+        if (y < h - 1) pushIfWhite(x, y + 1);
+      }
+
+      ctx.putImageData(imageData, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+// ==========================================
+// DOWNLOAD MOCKUP PREVIEW (CLIENT-SIDE PNG COMPOSITOR)
+// ==========================================
+async function downloadMockupPng() {
+  const deviceKey = state.studio.activeDevice;
+  const deviceEl = document.getElementById(`device-${deviceKey}`);
+  const deviceImg = document.getElementById(`mockup-img-${deviceKey}`);
+
+  if (!deviceEl || !deviceImg) {
+    showInlineNotice('Mockup perangkat tidak ditemukan.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('btn-download-mockup');
+  if (btn) btn.disabled = true;
+
+  try {
+    const rect = deviceEl.getBoundingClientRect();
+    const scaleFactor = 2;
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = Math.round(rect.width * scaleFactor);
+    outCanvas.height = Math.round(rect.height * scaleFactor);
+    const ctx = outCanvas.getContext('2d');
+    ctx.scale(scaleFactor, scaleFactor);
+
+    // Draw dark studio backdrop
+    ctx.fillStyle = '#161616';
+    ctx.fillRect(0, 0, rect.width, rect.height);
+
+    // Draw device photo preserving aspect ratio (object-contain)
+    const devLoaded = await loadImageForCanvas(deviceImg.src);
+    const imgRect = deviceImg.getBoundingClientRect();
+    const dx = imgRect.left - rect.left;
+    const dy = imgRect.top - rect.top;
+    const ratio = Math.min(imgRect.width / devLoaded.width, imgRect.height / devLoaded.height);
+    const drawW = devLoaded.width * ratio;
+    const drawH = devLoaded.height * ratio;
+    const offsetX = dx + (imgRect.width - drawW) / 2;
+    const offsetY = dy + (imgRect.height - drawH) / 2;
+    ctx.drawImage(devLoaded, offsetX, offsetY, drawW, drawH);
+
+    // Draw each sticker in exact transformed position
+    for (const s of state.studio.stickers) {
+      const itemEl = document.getElementById(`sticker-item-${s.id}`);
+      const stkImgEl = itemEl?.querySelector('img');
+      if (!itemEl || !stkImgEl) continue;
+
+      const stkLoaded = await loadImageForCanvas(s.img);
+      const baseW = stkImgEl.offsetWidth || 120;
+      const baseH = stkImgEl.offsetHeight || (baseW * (stkLoaded.height / stkLoaded.width));
+
+      const centerX = s.x + baseW / 2;
+      const centerY = s.y + baseH / 2;
+
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate((s.rotate * Math.PI) / 180);
+      ctx.scale(s.scale, s.scale);
+
+      const filters = [];
+      if (s.aiEnhanceActive) {
+        filters.push('contrast(1.22) saturate(1.28) brightness(1.03)');
+      }
+      if (s.aiCropActive) {
+        const ow = s.outlineWidth <= 1 ? 1 : (s.outlineWidth >= 3 ? 3.8 : 2);
+        filters.push(
+          `drop-shadow(${ow}px 0 0 #FFFFFF)`,
+          `drop-shadow(-${ow}px 0 0 #FFFFFF)`,
+          `drop-shadow(0 ${ow}px 0 #FFFFFF)`,
+          `drop-shadow(0 -${ow}px 0 #FFFFFF)`
+        );
+      }
+      if (filters.length > 0 && 'filter' in ctx) {
+        ctx.filter = filters.join(' ');
+      }
+
+      ctx.drawImage(stkLoaded, -baseW / 2, -baseH / 2, baseW, baseH);
+      ctx.restore();
+    }
+
+    const link = document.createElement('a');
+    link.download = `stiko-mockup-${deviceKey}.png`;
+    link.href = outCanvas.toDataURL('image/png');
+    link.click();
+
+    showInlineNotice(`Mockup ${deviceKey.toUpperCase()} berhasil diunduh sebagai PNG!`, 'success');
+  } catch (err) {
+    console.error('[STIKO Export PNG Error]', err);
+    showInlineNotice('Gagal mengekspor gambar mockup. Coba lagi.', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function loadImageForCanvas(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
 }

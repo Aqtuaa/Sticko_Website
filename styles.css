@@ -93,15 +93,16 @@ textarea:focus-visible,
   border-color: #000000 !important;
 }
 
-/* Flat, Uniform Punk Buttons */
+/* Flat, Uniform Punk Buttons with Neo-Brutalist Hard Shadow */
 .punk-btn {
   background-color: var(--blue);
   color: #FFFFFF !important;
   border: 2px solid #000000;
+  box-shadow: 3px 3px 0px #000000;
   font-weight: 700;
   font-size: 13px;
   text-transform: uppercase;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -112,10 +113,13 @@ textarea:focus-visible,
 .punk-btn:hover {
   background-color: #000000;
   color: #FFFFFF !important;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px var(--blue);
 }
 
 .punk-btn:active {
-  transform: translate(1px, 1px);
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #000000;
 }
 
 .punk-btn:disabled,
@@ -124,6 +128,8 @@ textarea:focus-visible,
   color: #666666 !important;
   cursor: not-allowed;
   border-color: #888888;
+  box-shadow: none;
+  transform: none;
 }
 
 /* Secondary Button Variant */
@@ -131,10 +137,11 @@ textarea:focus-visible,
   background-color: #FFFFFF;
   color: #000000;
   border: 2px solid #000000;
+  box-shadow: 2px 2px 0px #000000;
   font-weight: 700;
   font-size: 13px;
   text-transform: uppercase;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -143,8 +150,15 @@ textarea:focus-visible,
 }
 
 .punk-btn-secondary:hover {
-  background-color: var(--gray-bg);
+  background-color: var(--yellow);
   color: #000000;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px #000000;
+}
+
+.punk-btn-secondary:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #000000;
 }
 
 .punk-btn-secondary:disabled,
@@ -172,6 +186,53 @@ textarea:focus-visible,
 
 .punk-btn-danger:hover {
   background-color: var(--red);
+  color: #FFFFFF;
+}
+
+/* Neo-Brutalist Cards & Studio Stage Polish */
+.punk-card {
+  border: 2px solid #000000;
+  background-color: #FFFFFF;
+  box-shadow: 4px 4px 0px #000000;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.punk-card-hover:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px #000000;
+}
+
+.studio-stage-grid {
+  background-color: #161616;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+  background-size: 18px 18px;
+  box-shadow: 6px 6px 0px #000000;
+}
+
+.studio-tab-btn {
+  border-bottom: 2px solid transparent;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.studio-tab-btn.active {
+  background-color: #000000;
+  color: #FFCC00;
+}
+
+.ai-style-chip {
+  border: 2px solid #000000;
+  background-color: #FFFFFF;
+  color: #000000;
+  font-weight: 700;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ai-style-chip:hover {
+  background-color: var(--yellow);
+}
+
+.ai-style-chip.active {
+  background-color: var(--blue);
   color: #FFFFFF;
 }
 

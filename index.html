@@ -87,8 +87,8 @@
   <header class="bg-punk-white border-b-2 border-punk-black sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
       
-      <!-- Brand Logo -->
-      <a href="#studio-section" class="flex items-center gap-3 shrink-0 focus-visible:outline-punk-blue" aria-label="STIKO Halaman Utama">
+      <!-- Brand Logo (5x click opens hidden Presenter AI Key Modal) -->
+      <a href="#studio-section" id="brand-logo-trigger" onclick="handleSecretLogoClick(event)" class="flex items-center gap-3 shrink-0 focus-visible:outline-punk-blue" aria-label="STIKO Halaman Utama">
         <img src="logo.png" alt="STIKO Logo" class="h-9 sm:h-10 object-contain">
         <span class="bg-punk-black text-punk-white font-mono text-xs font-bold px-2 py-0.5 uppercase tracking-widest border border-punk-black hidden sm:inline-block">
           STUDIO LAB
@@ -103,8 +103,13 @@
         <a href="#about-section" class="nav-btn">Tentang Kami</a>
       </nav>
 
-      <!-- Cart Button & Mobile Menu Toggle -->
-      <div class="flex items-center gap-3">
+      <!-- Cart, Order History & Mobile Menu Toggle -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button type="button" onclick="openOrderHistoryModal()" class="punk-btn-secondary px-3 py-2 font-mono text-xs font-bold uppercase flex items-center gap-1.5" aria-label="Buka Riwayat dan Lacak Pesanan">
+          <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Riwayat</span>
+        </button>
+
         <button type="button" onclick="openCartDrawer()" class="punk-btn px-4 py-2 font-mono text-xs font-bold uppercase flex items-center gap-2" aria-label="Buka Keranjang Belanja">
           <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>
           <span>Pesanan (<strong id="header-cart-count" class="text-punk-yellow">0</strong>)</span>
@@ -153,16 +158,23 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <!-- Header Text Block -->
-        <div class="mb-8">
-          <div class="inline-block bg-punk-black text-punk-white font-mono text-xs font-bold px-2.5 py-1 uppercase tracking-widest border border-punk-black mb-2">
-            STUDIO KUSTOMISASI STIKER
+        <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b-2 border-punk-black pb-6">
+          <div>
+            <div class="inline-flex items-center gap-2 bg-punk-black text-punk-yellow font-mono text-xs font-bold px-3 py-1 uppercase tracking-widest border-2 border-punk-black mb-3">
+              <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+              <span>STUDIO KUSTOMISASI STIKER</span>
+            </div>
+            <h1 id="main-heading" class="font-display text-3xl sm:text-4xl lg:text-5xl text-punk-black uppercase leading-tight tracking-tight">
+              CUSTOM STIKER &amp; LIVE MOCKUP STUDIO
+            </h1>
+            <p class="font-mono text-xs sm:text-sm text-punk-black/80 max-w-2xl mt-2 leading-relaxed">
+              Posisikan stiker langsung pada laptop, botol tumbler, tablet, atau HP. Geser, perbesar, putar, buat desain dengan AI, dan unduh hasil tempel sebelum dicetak.
+            </p>
           </div>
-          <h1 id="main-heading" class="font-display text-3xl sm:text-4xl lg:text-5xl text-punk-black uppercase leading-tight tracking-tight">
-            CUSTOM STIKER & LIVE MOCKUP STUDIO
-          </h1>
-          <p class="font-mono text-xs sm:text-sm text-punk-black/80 max-w-2xl mt-2 leading-relaxed">
-            Posisikan stiker langsung pada laptop, botol tumbler, tablet, atau HP. Geser, perbesar, putar, dan cek hasil tempel sebelum pesanan dicetak.
-          </p>
+          <div class="flex flex-wrap gap-2 font-mono text-xs shrink-0">
+            <span class="bg-punk-yellow text-punk-black border-2 border-punk-black px-2.5 py-1 font-bold uppercase">100% Vinyl Tahan Air</span>
+            <span class="bg-punk-gray text-punk-black border-2 border-punk-black px-2.5 py-1 font-bold uppercase">Die-Cut Presisi</span>
+          </div>
         </div>
 
         <!-- Studio Grid Layout (5 Columns Controls + 7 Columns Mockup Stage) -->
@@ -171,37 +183,79 @@
           <!-- Left Column: Studio Controls Panel -->
           <div id="studio-controls-panel" class="lg:col-span-5 space-y-4 font-mono text-xs">
             
-            <!-- Step 1: Upload or Presets -->
-            <div class="border-2 border-punk-black bg-punk-white p-4">
+            <!-- Step 1: Upload, Presets, or AI Sticker Generator -->
+            <div class="punk-card p-4">
               <div class="flex justify-between items-center border-b-2 border-punk-black pb-2 mb-3">
-                <span class="font-display text-xs uppercase text-punk-black font-bold">1. PILIH ATAU UNGGAH DESAIN</span>
+                <span class="font-display text-xs uppercase text-punk-black font-bold">1. PILIH / BUAT DESAIN STIKER</span>
                 <span id="active-sticker-badge" class="bg-punk-black text-punk-yellow px-2 py-0.5 text-xs font-bold uppercase">
                   KLIK STIKER UNTUK EDIT
                 </span>
               </div>
 
-              <!-- Upload Drag & Drop Area -->
-              <div id="drop-zone" onclick="document.getElementById('sticker-file-input').click()" class="border-2 border-dashed border-punk-black bg-punk-gray hover:bg-punk-yellow/20 p-4 text-center cursor-pointer transition-colors" role="button" tabindex="0" aria-label="Unggah file gambar stiker baru">
-                <input type="file" id="sticker-file-input" class="hidden" accept="image/*" onchange="handleFileUpload(event)">
-                <i class="fa-solid fa-cloud-arrow-up text-2xl mb-1 text-punk-blue" aria-hidden="true"></i>
-                <p class="font-bold text-punk-black uppercase text-xs">+ UNGGAH GAMBAR DARI PERANGKAT</p>
-                <p class="text-xs text-punk-black/70 mt-1">Format PNG, JPG, SVG, WebP (Rekomendasi PNG transparan)</p>
+              <!-- Step 1 Mode Tabs -->
+              <div class="grid grid-cols-2 border-2 border-punk-black mb-3 font-mono text-xs font-bold uppercase" role="tablist" aria-label="Sumber Desain Stiker">
+                <button type="button" id="tab-source-upload" onclick="switchStudioSourceTab('upload')" class="studio-tab-btn active py-2 px-2 flex items-center justify-center gap-1.5" role="tab" aria-selected="true">
+                  <i class="fa-solid fa-images" aria-hidden="true"></i>
+                  <span>Unggah &amp; Preset</span>
+                </button>
+                <button type="button" id="tab-source-ai" onclick="switchStudioSourceTab('ai')" class="studio-tab-btn py-2 px-2 border-l-2 border-punk-black flex items-center justify-center gap-1.5" role="tab" aria-selected="false">
+                  <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                  <span>AI Generator</span>
+                </button>
               </div>
 
-              <!-- Local Preset Stickers Grid -->
-              <div class="mt-4 pt-3 border-t-2 border-punk-black">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="font-bold text-xs uppercase text-punk-black">Pilihan Desain Siap Uji:</span>
-                  <span class="text-xs text-punk-black/70">Klik untuk pasang</span>
+              <!-- Panel A: Upload & Local Presets -->
+              <div id="panel-source-upload">
+                <!-- Upload Drag & Drop Area -->
+                <div id="drop-zone" onclick="document.getElementById('sticker-file-input').click()" class="border-2 border-dashed border-punk-black bg-punk-gray hover:bg-punk-yellow/25 p-4 text-center cursor-pointer transition-colors" role="button" tabindex="0" aria-label="Unggah file gambar stiker baru">
+                  <input type="file" id="sticker-file-input" class="hidden" accept="image/*" onchange="handleFileUpload(event)">
+                  <i class="fa-solid fa-cloud-arrow-up text-2xl mb-1 text-punk-blue" aria-hidden="true"></i>
+                  <p class="font-bold text-punk-black uppercase text-xs">+ UNGGAH GAMBAR DARI PERANGKAT</p>
+                  <p class="text-xs text-punk-black/70 mt-1">Format PNG, JPG, SVG, WebP (Rekomendasi PNG transparan)</p>
                 </div>
-                <div class="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-4 gap-2" id="preset-selector-container">
-                  <!-- Dynamically rendered via app.js -->
+
+                <!-- Local Preset Stickers Grid -->
+                <div class="mt-4 pt-3 border-t-2 border-punk-black">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="font-bold text-xs uppercase text-punk-black">Pilihan Desain Siap Uji:</span>
+                    <span class="text-xs text-punk-black/70">Klik untuk pasang</span>
+                  </div>
+                  <div class="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-4 gap-2" id="preset-selector-container">
+                    <!-- Dynamically rendered via app.js -->
+                  </div>
                 </div>
+              </div>
+
+              <!-- Panel B: AI Sticker Prompt Generator -->
+              <div id="panel-source-ai" class="hidden space-y-3">
+                <div>
+                  <label for="ai-sticker-prompt" class="block font-bold uppercase text-punk-black text-xs mb-1">
+                    Deskripsikan Stiker Impianmu:
+                  </label>
+                  <textarea id="ai-sticker-prompt" rows="3" placeholder="Contoh: Kucing cyberpunk pakai kacamata neon naik skateboard, gaya vektor streetwear tebal..." class="w-full border-2 border-punk-black bg-punk-gray p-2.5 text-xs font-mono text-punk-black focus:bg-punk-white focus:outline-none"></textarea>
+                </div>
+
+                <div>
+                  <span class="block font-bold uppercase text-punk-black text-xs mb-1.5">Gaya Visual Stiker:</span>
+                  <div class="flex flex-wrap gap-1.5" id="ai-style-chips">
+                    <button type="button" onclick="selectAiStyle('streetwear bold vector sticker', this)" class="ai-style-chip active px-2.5 py-1 text-xs uppercase">Streetwear</button>
+                    <button type="button" onclick="selectAiStyle('punk anime cel-shaded sticker', this)" class="ai-style-chip px-2.5 py-1 text-xs uppercase">Punk Anime</button>
+                    <button type="button" onclick="selectAiStyle('retro Y2K acid graphic sticker', this)" class="ai-style-chip px-2.5 py-1 text-xs uppercase">Retro Y2K</button>
+                    <button type="button" onclick="selectAiStyle('cute chibi mascot sticker', this)" class="ai-style-chip px-2.5 py-1 text-xs uppercase">Chibi Mascot</button>
+                  </div>
+                </div>
+
+                <button type="button" id="btn-generate-ai-sticker" onclick="generateAiStickerFromPrompt()" class="w-full punk-btn py-2.5 font-display text-xs uppercase flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-sparkles" aria-hidden="true"></i>
+                  <span>GENERATE STIKER AI &amp; TEMPEL</span>
+                </button>
+
+                <p id="ai-generator-status" class="text-xs font-mono text-punk-black/75 hidden border-l-4 border-punk-blue bg-punk-gray p-2"></p>
               </div>
             </div>
 
             <!-- Step 2: Die-Cut Contour & AI Image Enhance -->
-            <div class="border-2 border-punk-black bg-punk-white p-4 space-y-3">
+            <div class="punk-card p-4 space-y-3">
               <div class="flex justify-between items-center border-b-2 border-punk-black pb-2">
                 <span class="font-display text-xs uppercase text-punk-black font-bold">2. PRATINJAU KONTUR & AI ENHANCE</span>
                 <span class="bg-punk-gray text-punk-black text-xs font-bold px-2 py-0.5 uppercase border border-punk-black">
@@ -249,7 +303,7 @@
             </div>
 
             <!-- Step 3: Material & Physical Dimension -->
-            <div class="border-2 border-punk-black bg-punk-white p-4 space-y-4">
+            <div class="punk-card p-4 space-y-4">
               <div class="flex justify-between items-center border-b-2 border-punk-black pb-2">
                 <span class="font-display text-xs uppercase text-punk-black font-bold">3. PILIHAN BAHAN & UKURAN</span>
                 <span class="bg-punk-black text-punk-white text-xs font-bold px-2 py-0.5 uppercase">SPEK ASLI</span>
@@ -327,19 +381,27 @@
           <div class="lg:col-span-7 space-y-4">
             
             <!-- Device Model & Color Variant Toolbar -->
-            <div class="border-2 border-punk-black bg-punk-white p-3 space-y-3">
+            <div class="punk-card p-3 space-y-3">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5" role="tablist" aria-label="Pilihan Perangkat Mockup">
+                <div class="flex items-center gap-1.5 flex-wrap" role="tablist" aria-label="Pilihan Perangkat Mockup">
                   <button type="button" onclick="switchMockupDevice('laptop', this)" class="device-tab active punk-btn px-3 py-1.5 text-xs font-bold" role="tab" aria-selected="true">LAPTOP</button>
                   <button type="button" onclick="switchMockupDevice('tumbler', this)" class="device-tab punk-btn-secondary px-3 py-1.5 text-xs font-bold" role="tab" aria-selected="false">TUMBLER</button>
                   <button type="button" onclick="switchMockupDevice('tablet', this)" class="device-tab punk-btn-secondary px-3 py-1.5 text-xs font-bold" role="tab" aria-selected="false">TABLET</button>
                   <button type="button" onclick="switchMockupDevice('phone', this)" class="device-tab punk-btn-secondary px-3 py-1.5 text-xs font-bold" role="tab" aria-selected="false">PHONE</button>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button type="button" onclick="duplicateSelectedSticker()" class="punk-btn-secondary px-3 py-1.5 text-xs font-bold uppercase" title="Duplikat stiker yang sedang dipilih">
+                    <i class="fa-solid fa-copy mr-1" aria-hidden="true"></i>
+                    <span>Duplikat</span>
+                  </button>
                   <button type="button" onclick="resetStudioCanvas()" class="punk-btn-secondary px-3 py-1.5 text-xs font-bold uppercase" title="Kembalikan posisi stiker ke tengah">
                     <i class="fa-solid fa-arrows-rotate mr-1" aria-hidden="true"></i>
-                    <span>Reset Posisi</span>
+                    <span>Reset</span>
+                  </button>
+                  <button type="button" onclick="downloadMockupPng()" class="punk-btn-secondary px-3 py-1.5 text-xs font-bold uppercase" title="Unduh hasil mockup sebagai gambar PNG" id="btn-download-mockup">
+                    <i class="fa-solid fa-download mr-1" aria-hidden="true"></i>
+                    <span>Simpan PNG</span>
                   </button>
                   <button type="button" onclick="addNewStickerPrompt()" class="punk-btn px-3 py-1.5 text-xs font-bold uppercase" title="Tempelkan stiker baru ke mockup">
                     <i class="fa-solid fa-plus mr-1" aria-hidden="true"></i>
@@ -358,7 +420,7 @@
             </div>
 
             <!-- Canvas Stage Container -->
-            <div id="mockup-stage-container" class="border-2 border-punk-black bg-punk-darkgray p-4 sm:p-6 relative overflow-hidden flex flex-col items-center justify-center min-h-[460px] sm:min-h-[500px]" tabindex="0" aria-label="Area mockup interaktif. Gunakan mouse atau panah keyboard untuk mengatur posisi stiker">
+            <div id="mockup-stage-container" class="border-2 border-punk-black studio-stage-grid p-4 sm:p-6 relative overflow-hidden flex flex-col items-center justify-center min-h-[460px] sm:min-h-[500px]" tabindex="0" aria-label="Area mockup interaktif. Gunakan mouse atau panah keyboard untuk mengatur posisi stiker">
               
               <!-- Top Left Control Info -->
               <div class="absolute top-3 left-3 font-mono text-xs text-punk-white bg-punk-black border border-punk-white/30 px-2.5 py-1 z-20 flex items-center gap-2">
@@ -524,7 +586,7 @@
               MEMBERDAYAKAN KREATIVITAS STIKER
             </h2>
             <p class="text-punk-black/80 leading-relaxed text-sm">
-              STICKO adalah platform stiker yang menghubungkan kreativitas desain grafis dengan visualisasi produk fisik. Kami membantu kreator mengubah ide menjadi stiker berkualitas tinggi dan memvisualisasikannya secara nyata pada perangkat sebelum dicetak.
+              STIKO adalah platform stiker yang menghubungkan kreativitas desain grafis dengan visualisasi produk fisik. Kami membantu kreator mengubah ide menjadi stiker berkualitas tinggi dan memvisualisasikannya secara nyata pada perangkat sebelum dicetak.
             </p>
             <div class="border-2 border-punk-black p-4 bg-punk-gray space-y-2">
               <span class="font-bold text-punk-blue uppercase block">VISI & KOMITMEN KAMI</span>
@@ -711,6 +773,84 @@
 
     </div>
   </footer>
+
+  <!-- Guest Order History & Tracking Modal (No Login Required) -->
+  <div id="order-history-modal" class="fixed inset-0 bg-black/80 z-[95] hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="order-history-title">
+    <div class="bg-punk-white border-4 border-punk-black shadow-[8px_8px_0px_#000000] w-full max-w-lg max-h-[85vh] flex flex-col font-mono text-xs">
+      <div class="flex items-center justify-between border-b-2 border-punk-black p-4 bg-punk-black text-punk-white shrink-0">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-clock-rotate-left text-punk-yellow" aria-hidden="true"></i>
+          <h3 id="order-history-title" class="font-display text-sm uppercase">RIWAYAT &amp; LACAK PESANAN</h3>
+        </div>
+        <button type="button" onclick="closeOrderHistoryModal()" class="border-2 border-punk-white px-2.5 py-0.5 font-bold hover:bg-punk-white hover:text-punk-black" aria-label="Tutup riwayat pesanan">&times;</button>
+      </div>
+
+      <div class="p-4 border-b-2 border-punk-black bg-punk-gray space-y-2 shrink-0">
+        <label for="order-history-search" class="block font-bold uppercase text-punk-black">Cari Nomor Pesanan / Nama:</label>
+        <div class="flex gap-2">
+          <input type="text" id="order-history-search" oninput="renderOrderHistoryList(this.value)" placeholder="Contoh: STK-123456 atau nama penerima..." class="flex-1 border-2 border-punk-black bg-punk-white p-2 text-xs font-mono focus:outline-none">
+          <button type="button" onclick="clearOrderHistory()" class="punk-btn-danger px-3 py-2 text-xs font-bold uppercase shrink-0" title="Hapus semua riwayat lokal">Hapus Semua</button>
+        </div>
+      </div>
+
+      <div id="order-history-list" class="p-4 overflow-y-auto space-y-3 flex-1">
+        <!-- Dynamically populated via app.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Presenter AI Configuration Modal (Ctrl+Shift+K or 5x Logo Click) -->
+  <div id="presenter-ai-modal" class="fixed inset-0 bg-black/80 z-[100] hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="presenter-modal-title">
+    <div class="bg-punk-white border-4 border-punk-black shadow-[8px_8px_0px_#FFCC00] w-full max-w-md p-5 font-mono text-xs space-y-4">
+      <div class="flex items-center justify-between border-b-2 border-punk-black pb-2">
+        <div class="flex items-center gap-2">
+          <span class="bg-punk-black text-punk-yellow px-2 py-0.5 font-bold uppercase">PRESENTER MODE</span>
+          <h3 id="presenter-modal-title" class="font-display text-sm uppercase text-punk-black">KONFIGURASI GEMINI AI</h3>
+        </div>
+        <button type="button" onclick="closePresenterAiModal()" class="border-2 border-punk-black px-2 py-0.5 font-bold hover:bg-punk-black hover:text-punk-white" aria-label="Tutup panel presenter">&times;</button>
+      </div>
+
+      <p class="text-punk-black/80 leading-relaxed">
+        API Key disimpan hanya di browser ini (<code class="bg-punk-gray px-1">localStorage</code>) dan tidak pernah muncul di tampilan publik atau repository GitHub.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label for="presenter-api-key-input" class="block font-bold uppercase text-punk-black mb-1">Gemini API Key:</label>
+          <input type="password" id="presenter-api-key-input" placeholder="AIzaSy..." class="w-full border-2 border-punk-black bg-punk-gray p-2 text-xs font-mono focus:bg-punk-white">
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="presenter-model-select" class="block font-bold uppercase text-punk-black">Model AI:</label>
+            <button type="button" onclick="fetchAvailableGeminiModels()" id="btn-fetch-models" class="bg-punk-yellow text-punk-black border border-punk-black px-2 py-0.5 text-xs font-bold uppercase hover:bg-punk-black hover:text-punk-yellow transition-colors">
+              Cek Model Tersedia
+            </button>
+          </div>
+          <select id="presenter-model-select" class="w-full border-2 border-punk-black bg-punk-gray p-2 text-xs font-mono">
+            <option value="gemini-2.5-flash-image">gemini-2.5-flash-image (Gemini Image)</option>
+            <option value="gemini-2.0-flash-exp-image-generation">gemini-2.0-flash-exp-image-generation</option>
+            <option value="imagen-3.0-generate-002">imagen-3.0-generate-002 (Imagen 3)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Auto SVG Sticker)</option>
+          </select>
+          <p id="presenter-model-status" class="text-xs text-punk-blue mt-1 hidden"></p>
+        </div>
+
+        <div>
+          <label for="presenter-custom-model-input" class="block font-bold uppercase text-punk-black mb-1">Atau Nama Model Kustom (Opsional):</label>
+          <input type="text" id="presenter-custom-model-input" placeholder="Kosongkan jika pakai pilihan di atas" class="w-full border-2 border-punk-black bg-punk-gray p-2 text-xs font-mono focus:bg-punk-white">
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t-2 border-punk-black gap-2">
+        <button type="button" onclick="clearPresenterApiKey()" class="punk-btn-danger px-3 py-2 text-xs font-bold uppercase">Hapus Key</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closePresenterAiModal()" class="punk-btn-secondary px-3 py-2 text-xs font-bold uppercase">Batal</button>
+          <button type="button" onclick="savePresenterApiKey()" class="punk-btn px-4 py-2 text-xs font-bold uppercase">Simpan Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Application Logic -->
   <script src="app.js"></script>
